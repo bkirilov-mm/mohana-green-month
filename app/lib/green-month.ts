@@ -1,12 +1,14 @@
 /**
- * The Green Month campaign page (`/green-month`): its dates, the products it is built around and its words. The words
+ * The campaign page at `/green-month` - now the holiday offers ("Празнични предложения", to 4 January): its dates, the products it is built around and its words. The words
  * are the merchant's campaign copy, in the store's one language, as a CMS page's body would be - not the storefront's
  * interface, whose words stay in `app/locales/`. Change the campaign here; the page takes everything from this file and
  * the Storefront API (prices, discounts, stock, reviews and counts are always the store's own).
  */
 
-/** When the campaign ends: a `DateTime` as the API gives one, UTC - 30 November 2026, 23:59:59 in Sofia (EET). */
-export const CAMPAIGN_ENDS_AT = '2026-11-30T21:59:59';
+/*
+ * The offers run to about 3-4 January 2027, but the page names no end and counts nothing down (asked for, 2026-12-01):
+ * it is taken down when they end.
+ */
 
 /** The highest discount the campaign promises, for the seal and the headings. */
 export const CAMPAIGN_MAX_PERCENT = 30;
@@ -56,77 +58,96 @@ export type Ritual = {
   handles: readonly string[];
 };
 
-/** What a visitor looks for: each a set of oils and blends from the store's own groupings on mohana.bg. */
+/** What a visitor looks for this season: each a set of the oils and blends the store puts forward for the holidays. */
 export const RITUALS: readonly Ritual[] = [
   {
-    id: 'immunity',
-    label: 'Имунитет и дишане',
-    heading: 'Защита за студените месеци',
-    text: 'Масла с антибактериално и антивирусно действие и нашите готови композиции Immune Boost и Breathe Free - за дом, в който се диша леко.',
-    tip: 'Дифузирай сутрин и вечер в спалнята и детската стая.',
+    id: 'citrus',
+    label: 'Цитрусови празници',
+    heading: 'Ароматът на мандарини и портокали',
+    text: 'Над 10 цитрусови масла - портокал, мандарина, клементина, тангерина, бергамот, грейпфрут, лайм и лимон. Най-голямото ни семейство масла и най-достъпният празничен подарък.',
+    tip: 'Смеси портокал и бергамот в дифузера - и домът замирисва на празник.',
     handles: [
-      'aroma-kompoziciya-immune-boost-10-ml',
-      'breathe-free',
-      'congestion-relief-10ml',
-      'evkalipt-obiknoven-10ml',
-      'chaeno-darvo-10ml',
-      'aroma-kompoziciya-stress-relief-10-ml-copy',
-      'eterichno-maslo-evkalipt-radiata-eucalyptus-radiata',
-      'limon-10ml',
-    ],
-  },
-  {
-    id: 'calm',
-    label: 'Спокойствие и сън',
-    heading: 'Вечерен ритуал за тиха глава',
-    text: 'Лавандула от високите Алпи, римска лайка и композициите Good Night и Sleep Assisting - когато денят трябва да остане навън.',
-    tip: 'Включи дифузера половин час преди лягане.',
-    handles: [
-      'aroma-kompoziciya-good-night-10-ml',
-      'aroma-kompoziciya-sleep-assisting-podpomaga-zaspivaneto',
-      'lavender-french-high-altitude-10ml',
-      'chamomile-roman-5ml',
-      'aroma-kompoziciya-relaks-relax-10-ml',
-      'relaxed-mind',
-      'aroma-kompoziciya-stress-relief-10-ml',
-      'balance',
-    ],
-  },
-  {
-    id: 'focus',
-    label: 'Енергия и фокус',
-    heading: 'Ясен ум от сутрин до вечер',
-    text: 'Мента, розмарин и лимон, които събуждат ума и тялото, и композициите Good Morning и Mental Clarity за следобедния спад.',
-    tip: 'Сложи дифузера на бюрото в началото на работния ден.',
-    handles: [
-      'aroma-kompoziciya-good-morning-10-ml',
-      'menta-lyutiva-10ml',
-      'rosemary-spanish-10ml',
-      'aroma-kompoziciya-stress-relief-10-ml-copy-copy',
-      'aroma-kompoziciya-motivation-10-ml',
-      'aroma-kompoziciya-study',
-      'aroma-kompoziciya-revitalize-10-ml',
-      'limonena-treva-10ml',
-    ],
-  },
-  {
-    id: 'fresh',
-    label: 'Свежест у дома',
-    heading: 'Слънце в бутилка',
-    text: 'Портокал, бергамот, грейпфрут и мандарина пречистват въздуха и вдигат настроението - естествена алтернатива на освежителите с химикали.',
-    tip: 'Комбинирай два цитруса за по-богат аромат.',
-    handles: [
-      'aroma-kompoziciya-fresh-10-ml',
       'sweet-orange-10ml',
-      'greypfrut-rozov-grapefruit-pink-10ml',
-      'bergamot-20-ml',
-      'aroma-kompoziciya-happiness-10-ml',
       'mandarina-10ml',
+      'clementine-essential-oli-10ml-klementina',
       'tangerine-tangerina-10-ml',
       'div-portokal-wild-orange-10-ml',
+      'bergamot-20-ml',
+      'mandarin-green-zelena-mandarina-10-ml',
+      'greypfrut-rozov-grapefruit-pink-10ml',
+      'laym-10-ml',
+      'limon-10ml',
+      'petitgrain',
+    ],
+  },
+  {
+    id: 'mood',
+    label: 'Уют и настроение',
+    heading: 'За дългите зимни вечери',
+    text: 'Композиции за спокойствие, радост и топлина у дома - от екзотичната The Secret of Egypt до френската лавандула от високите Алпи.',
+    tip: 'Включи дифузера половин час преди гостите да дойдат.',
+    handles: [
+      'the-secret-of-egypt',
+      'aroma-kompoziciya-relaks-relax-10-ml',
+      'aroma-kompoziciya-happiness-10-ml',
+      'freedom',
+      'lavender-french-high-altitude-10ml',
+      'aroma-kompoziciya-good-morning-10-ml',
+      'aroma-kompoziciya-love-10-ml-copy',
+      'relaxed-mind',
+      'prosperity',
+    ],
+  },
+  {
+    id: 'care',
+    label: 'Зимна грижа',
+    heading: 'Леко дишане и спокоен сън',
+    text: 'Готови композиции за студените месеци - за свободно дишане, за спокойна глава, за сън и за нови сили.',
+    tip: 'Дифузирай сутрин и вечер в спалнята и детската стая.',
+    handles: [
+      'breathe-free',
+      'congestion-relief-10ml',
+      'aroma-kompoziciya-stress-relief-10-ml',
+      'aroma-kompoziciya-sleep-assisting-podpomaga-zaspivaneto',
+      'cramp-relief',
+      'aroma-kompoziciya-revitalize-10-ml',
     ],
   },
 ];
+
+/** The season's two blends, each with the notes its description lists, top to base. */
+export const CHRISTMAS_BLENDS = [
+  {
+    handle: 'aroma-kompoziciya-joy-of-christmas-10-ml',
+    mood: 'Светла и празнична',
+    notes: [
+      {label: 'Горни нотки', value: 'лимон, анасон, бор'},
+      {label: 'Средни нотки', value: 'ела, канела'},
+      {label: 'База', value: 'кедрово дърво'},
+    ],
+  },
+  {
+    handle: 'aroma-kompoziciya-warm-christmas-10-ml',
+    mood: 'Топла и подправена',
+    notes: [
+      {label: 'Горни нотки', value: 'лимон, портокал, мента'},
+      {label: 'Средни нотки', value: 'карамфил, индийско орехче, бор'},
+      {label: 'База', value: 'кедрово дърво, касия'},
+    ],
+  },
+] as const;
+
+/** The diffusers and nebulizers the store puts under the tree, besides the spotlit one. */
+export const GIFT_DIFFUSERS = [
+  'aroma-difuzer-mohana-tadj-mahal-kristalen-zlatista-osnova',
+  'aroma-difuzer-mohana-vaza-svetlo-darvo-i-svetlini-s-taymer',
+  'aroma-difuzer-alba-v-zeleno',
+  'aroma-difuzer-diya-v-cvyat-svetlo-darvo',
+  'aroma-difuzer-bruno-s-reducirano-izlivane-cheren',
+  'aroma-difuzer-mohana-roxy-v-byalo-200-ml-usb',
+  'aroma-nebyulayzer-rojen',
+  'aroma-nebyulayzer-ela',
+] as const;
 
 /** Every product a ritual shows, once. */
 export const RITUAL_HANDLES = [...new Set(RITUALS.flatMap((ritual) => ritual.handles))];
@@ -134,42 +155,49 @@ export const RITUAL_HANDLES = [...new Set(RITUALS.flatMap((ritual) => ritual.han
 /** The page's words, section by section. */
 export const COPY = {
   seo: {
-    title: 'Зелен месец в Mohana - до -30% на етерични масла',
-    description:
-      'До 30% отстъпка на 100% чисти, неразредени етерични масла, арома композиции и дифузери. Само до 30 ноември.',
+    title: 'Празнични предложения в Mohana - до -30% на етерични масла и дифузери',
+    description: 'Празнични арома композиции, над 10 цитрусови масла, дифузери и подаръчни сетове с отстъпки до 30%.',
   },
   bar: {
-    label: 'Зелен месец',
-    endsIn: 'Остават',
+    label: 'Празнични предложения',
+    /** Where the full name does not fit: the phone's sticky call. */
+    short: 'Празници в Mohana',
   },
   hero: {
-    eyebrow: 'Зелен месец · 1 - 30 ноември',
-    heading: ['Зелен', 'месец'],
-    lead: 'Тридесет дни, в които домът ти диша по-леко. До 30% отстъпка на най-широката колекция от терапевтични етерични масла в България - 100% чисти, неразредени, дестилирани с търпение.',
-    primary: 'Избери своето масло',
-    secondary: 'Пакети с дифузер',
+    eyebrow: 'Зимата в Mohana',
+    heading: ['Празнични', 'предложения'],
+    lead: 'Сезонът, в който домът мирише на мандарини, канела и ела. Сезонните ни композиции, над 10 цитрусови масла и дифузери за подарък - с отстъпки до 30%. 100% чисти, неразредени, истински.',
+    primary: 'Подаръчни сетове',
+    secondary: 'Празничните аромати',
     upTo: 'до',
-    seal: 'Зелен месец · Mohana · 2026 · ',
+    seal: 'Празнични предложения · ',
     proofs: ['Безплатна доставка над €69', 'BoxNow от 2 €'],
   },
   truths: [
+    'Зимни арома композиции',
+    'Над 10 цитрусови масла',
+    'Дифузери за подарък',
     '100% чисти и неразредени',
-    'Парна дестилация и студено пресоване',
-    'Терапевтичен клас',
     'Безплатна доставка над €69',
-    'Етерични масла от цял свят',
     'Без синтетични аромати',
   ],
+  /** Under the oils that fill an order up: the free delivery a larger order reaches. */
+  nudge: 'Безплатна доставка над €69 - комбинирай сет или дифузер с няколко масла.',
+  christmas: {
+    eyebrow: 'Празникът в бутилка',
+    heading: 'Два аромата, които миришат на празник',
+    lead: 'Нашите зимни композиции - за дългите вечери, за украсата на елхата и като допълнение към дифузера, който подаряваш.',
+  },
   rituals: {
-    eyebrow: 'Ритуалът',
-    heading: 'Какво търсиш този месец?',
-    lead: 'Избери от какво имаш нужда - ние сме подбрали маслата и композициите, които работят за него.',
+    eyebrow: 'Ароматите на сезона',
+    heading: 'Какво ще ухае у дома през празниците?',
+    lead: 'Цитрусите, ароматите за уют и маслата за зимните дни - добави ги към сета или дифузера, за себе си или за подарък.',
     tipLabel: 'Съвет',
   },
   packs: {
-    eyebrow: 'Сетове с дифузер',
-    heading: 'Подарък за дома. Или за някого, когото обичаш.',
-    lead: 'Дифузер и подбрани масла в един пакет - на по-добра цена, отколкото поотделно. Идеалният подарък преди празниците.',
+    eyebrow: 'Подаръчни сетове',
+    heading: 'Готов подарък. Дифузер и масла заедно.',
+    lead: 'Дифузер и подбрани масла в един пакет - на по-добра цена, отколкото поотделно. Добави още няколко масла и над €69 доставката е безплатна.',
     view: 'Виж пакета',
   },
   manifesto: {
@@ -200,6 +228,11 @@ export const COPY = {
   spotlight: {
     reviews: 'реални ревюта',
   },
+  diffusers: {
+    eyebrow: 'Подарък под елхата',
+    heading: 'Дифузер, който става част от дома',
+    lead: 'Дифузери и небюлайзери за всеки дом и всеки вкус - подарък, който се ползва всеки ден.',
+  },
   reviews: {
     eyebrow: 'От нашите клиенти',
     heading: 'Думите на хората, които вече ни избраха',
@@ -207,7 +240,7 @@ export const COPY = {
   },
   catalog: {
     eyebrow: 'Цялата колекция',
-    heading: 'Всички масла в Зеления месец',
+    heading: 'Всички масла и композиции',
     singles: 'Единични масла',
     blends: 'Арома композиции',
     more: 'Покажи още',
@@ -219,7 +252,7 @@ export const COPY = {
       {
         question: 'Как получавам отстъпката?',
         answer:
-          'Отстъпките са вече приложени в цените на страницата - не ти трябва код. Важат до 30 ноември включително или до изчерпване на количествата.',
+          'Отстъпките се прилагат автоматично в количката - не ти трябва код. Важат по време на празничните предложения или до изчерпване на количествата.',
       },
       {
         question: 'Колко струва доставката?',
@@ -242,11 +275,26 @@ export const COPY = {
       },
     ],
   },
+  product: {
+    loading: 'Зареждаме продукта',
+    rating: 'от 5, {count} ревюта',
+    inPack: 'Какво има в пакета',
+    description: 'Описание',
+    reviews: 'Какво казват клиентите',
+    add: 'Добави в количката',
+    adding: 'Добавяме',
+    added: 'Добавено в количката',
+    toCart: 'Към количката',
+    keepShopping: 'Продължи с пазаруването',
+    failed: 'Не успяхме да добавим продукта. Опитай отново.',
+    view: 'Виж продукта',
+    cart: 'Количка',
+    proofs: ['Безплатна доставка над €69', 'BoxNow от 2 €', '100% чисти и неразредени'],
+  },
   final: {
-    heading: 'Зеленият месец свършва на 30 ноември.',
-    lead: 'После цените се връщат. Маслата остават същите - чисти, неразредени, истински.',
-    cta: 'Към маслата',
-    units: {days: 'дни', hours: 'часа', minutes: 'мин', seconds: 'сек'},
+    heading: 'Празниците у дома започват с аромат.',
+    lead: 'Подаръчни сетове, дифузери и над 10 цитрусови масла - с отстъпки до 30%. Чисти, неразредени, истински.',
+    cta: 'Избери подарък',
   },
 } as const;
 
@@ -266,4 +314,18 @@ export function splitTitle(title: string) {
   return {kind, name, detail: others.join(' · ').replace(/(\d)\s*(ml|мл)\.?/gi, '$1 мл')};
 }
 
-const KINDS = ['Етерично масло', 'Арома композиция', 'Промо пакет'];
+const KINDS = ['Етерично масло', 'Арома композиция', 'Промо пакет', 'Арома дифузер', 'Арома небюлайзер'];
+
+/** A five-star review with a reservation in it ("my only remark…") belongs on the product's page, not on the wall. */
+export const RESERVATION = /забележк|не ми харесва|единственото|минус|непременно/i;
+
+/** The API gives a review's words as the customer's form stored them, with HTML's entities ("&quot;"): as plain text. */
+const ENTITIES: Record<string, string> = {
+  '&quot;': '"',
+  '&#39;': "'",
+  '&apos;': "'",
+  '&amp;': '&',
+  '&lt;': '<',
+  '&gt;': '>',
+};
+export const plain = (text: string) => text.replace(/&(?:quot|#39|apos|amp|lt|gt);/g, (entity) => ENTITIES[entity]);

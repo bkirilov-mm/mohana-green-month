@@ -7,7 +7,7 @@ import {FooterPolicies} from '~/components/Footer';
 import {useOpenCart} from '~/components/Header';
 import {CartIcon} from '~/components/ui/icons';
 import {Countdown} from '~/components/ui/Countdown';
-import {liveStoreUrl, useEmbeddedLanding} from '~/lib/embed';
+import {useHost} from '~/lib/green-month-host';
 import type {Streamed} from '~/lib/visitor';
 
 /**
@@ -16,7 +16,7 @@ import type {Streamed} from '~/lib/visitor';
  */
 export type LandingHandle = {
   landing: {
-    /** When the campaign ends (a `DateTime`, UTC): the header counts down to it. */
+    /** When the campaign ends (a `DateTime`, UTC): the header counts down to it. Without it, the name alone. */
     endsAt?: string;
     /** The campaign's name, and the words before the time left ("Остават"), in the campaign's language. */
     label?: string;
@@ -50,7 +50,6 @@ export function LandingHeader({
   const {t} = useTranslation();
   const logo = header.shop.brand.logo?.image;
   const scrolled = useScrolled();
-  const embedded = useEmbeddedLanding();
 
   return (
     <header data-scrolled={scrolled || undefined} className="gm-header sticky top-0 z-40">
@@ -69,7 +68,7 @@ export function LandingHeader({
             <span className="font-display text-h4">{header.shop.name}</span>
           )}
         </span>
-        {landing.endsAt && (
+        {(landing.label || landing.endsAt) && (
           <p className="mx-auto hidden items-center gap-3 text-small text-ink md:flex">
             {landing.label && (
               <span className="gm-eyebrow flex items-center gap-2 text-leaf-deep">
@@ -77,23 +76,21 @@ export function LandingHeader({
                 {landing.label}
               </span>
             )}
-            <Countdown
-              endsAt={landing.endsAt}
-              className="font-medium"
-              label={(time) => (landing.endsIn ? `${landing.endsIn} ${time}` : t('cart.endsIn', {time}))}
-            />
+            {landing.endsAt && (
+              <Countdown
+                endsAt={landing.endsAt}
+                className="font-medium"
+                label={(time) => (landing.endsIn ? `${landing.endsIn} ${time}` : t('cart.endsIn', {time}))}
+              />
+            )}
           </p>
         )}
         <div className="ml-auto">
-          {embedded ? (
-            <CartPill count={null} />
-          ) : (
-            <Suspense fallback={<CartPill count={0} />}>
-              <Await resolve={cart}>
-                <CartPillFromCart />
-              </Await>
-            </Suspense>
-          )}
+          <Suspense fallback={<CartPill count={0} />}>
+            <Await resolve={cart}>
+              <CartPillFromCart />
+            </Await>
+          </Suspense>
         </div>
       </div>
     </header>
@@ -106,32 +103,27 @@ function CartPillFromCart() {
   return <CartPill count={cart?.totalQuantity ?? 0} />;
 }
 
-/** The cart as a pill: its icon and how many items it holds; it opens the cart drawer. */
-function CartPill({count}: {count: number | null}) {
+/**
+ * The cart as a pill: its icon and how many items it holds; it opens the cart drawer. Framed by the store, the cart is
+ * the store's own: the pill leads to its cart page and counts what this visit added to it.
+ */
+function CartPill({count}: {count: number}) {
   const {t} = useTranslation();
   const openCart = useOpenCart();
-  const embedded = useEmbeddedLanding();
+  const host = useHost();
 
-  const content = (
-    <>
-      <CartIcon className="size-5" />
-      {count !== null && (
-        <span aria-hidden="true" className="tabular-nums">
-          {count}
-        </span>
-      )}
-    </>
-  );
-
-  if (embedded) {
+  if (host.embedded) {
     return (
       <a
-        href={liveStoreUrl('/cart')}
+        href={host.cartUrl}
         target="_top"
-        aria-label={t('cart.title')}
+        aria-label={t('header.cart', {count: host.added})}
         className="gm-cart-pill inline-flex h-11 items-center gap-2 rounded-full px-4 font-medium hover:no-underline"
       >
-        {content}
+        <CartIcon className="size-5" />
+        <span aria-hidden="true" className="tabular-nums">
+          {host.added}
+        </span>
       </a>
     );
   }
@@ -140,10 +132,13 @@ function CartPill({count}: {count: number | null}) {
     <Link
       to="/cart"
       onClick={openCart}
-      aria-label={t('header.cart', {count: count ?? 0})}
+      aria-label={t('header.cart', {count})}
       className="gm-cart-pill inline-flex h-11 items-center gap-2 rounded-full px-4 font-medium hover:no-underline"
     >
-      {content}
+      <CartIcon className="size-5" />
+      <span aria-hidden="true" className="tabular-nums">
+        {count}
+      </span>
     </Link>
   );
 }
@@ -170,9 +165,6 @@ export function LandingFooter({
   header: HeaderQuery;
   hasCookieConsent: boolean;
 }) {
-  const embedded = useEmbeddedLanding();
-  const {t} = useTranslation();
-
   return (
     <footer className="bg-forest text-small text-cream">
       <div className="mx-auto flex max-w-page flex-col gap-4 px-gutter py-8 md:flex-row md:items-center md:justify-between md:px-gutter-md">
@@ -180,44 +172,17 @@ export function LandingFooter({
           © {new Date().getFullYear()} {header.shop.name}
         </p>
         <div className="gm-footer-links flex flex-wrap items-center gap-x-4 gap-y-2">
-          {embedded ? (
-            <nav aria-label={t('footer.policies')}>
-              <ul className="flex flex-wrap gap-x-4 gap-y-2">
-                <li>
-                  <a href={liveStoreUrl('/page/privacy-policy')} target="_top">
-                    {t('footer.privacyPolicy')}
-                  </a>
-                </li>
-                <li>
-                  <a href={liveStoreUrl('/page/terms-policy')} target="_top">
-                    {t('footer.terms')}
-                  </a>
-                </li>
-                <li>
-                  <a href={liveStoreUrl('/page/cookie-policy')} target="_top">
-                    {t('footer.cookiePolicy')}
-                  </a>
-                </li>
-                <li>
-                  <a href={liveStoreUrl('/gdpr')} target="_top">
-                    {t('footer.personalData')}
-                  </a>
-                </li>
-              </ul>
-            </nav>
-          ) : (
-            <Suspense fallback={null}>
-              <Await resolve={footer}>
-                {(data) => (
-                  <FooterPolicies
-                    policies={data?.policies ?? []}
-                    hasCookieConsent={hasCookieConsent}
-                    takesPrivacyRequests={Boolean(data?.shop.gdprRequestTypes.length)}
-                  />
-                )}
-              </Await>
-            </Suspense>
-          )}
+          <Suspense fallback={null}>
+            <Await resolve={footer}>
+              {(data) => (
+                <FooterPolicies
+                  policies={data?.policies ?? []}
+                  hasCookieConsent={hasCookieConsent}
+                  takesPrivacyRequests={Boolean(data?.shop.gdprRequestTypes.length)}
+                />
+              )}
+            </Await>
+          </Suspense>
         </div>
       </div>
     </footer>

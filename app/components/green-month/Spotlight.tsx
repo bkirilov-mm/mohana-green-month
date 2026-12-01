@@ -5,10 +5,11 @@ import type {GreenMonthHeroQuery} from 'storefrontapi.generated';
 import {AddToCartOffers} from '~/components/AddToCartOffers';
 import {CardPrice} from '~/components/CardPrice';
 import {ADD_TO_CART_FETCHER_KEY} from '~/lib/cart';
-import {liveStoreUrl, useEmbeddedLanding} from '~/lib/embed';
 import {COPY, SPOTLIGHT} from '~/lib/green-month';
+import {storeNumber, useHost} from '~/lib/green-month-host';
 import {quickAddOf} from '~/lib/quick-add';
-import {ArrowIcon} from './marks';
+import {ArrowIcon, CheckIcon} from './marks';
+import {useHostAdd, useProductView} from './ProductView';
 
 type SpotlightProduct = NonNullable<GreenMonthHeroQuery['spotlight']>;
 
@@ -107,8 +108,10 @@ export function Spotlight({product}: {product: SpotlightProduct}) {
 
 function SpotlightAction({product}: {product: SpotlightProduct}) {
   const {t} = useTranslation();
-  const embedded = useEmbeddedLanding();
   const [asked, setAsked] = useState(false);
+  const view = useProductView();
+  const host = useHost();
+  const hostAdd = useHostAdd();
   const variant = product.selectedOrFirstAvailableVariant;
   const url = `/product/${product.handle}`;
 
@@ -116,20 +119,52 @@ function SpotlightAction({product}: {product: SpotlightProduct}) {
     return <span className="text-ink-muted">{t('product.soldOut')}</span>;
   }
   const {needsChoice, line} = quickAddOf(product, variant);
-  if (embedded) {
-    return (
-      <a href={liveStoreUrl(url)} target="_top" className="gm-button gm-button-forest">
-        {t('product.viewProduct')}
-        <ArrowIcon className="size-4" />
-      </a>
-    );
-  }
   if (needsChoice) {
-    return (
+    return view ? (
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => view.open(product)}
+        className="gm-button gm-button-forest"
+      >
+        {t('product.chooseOptions')}
+        <ArrowIcon className="size-4" />
+      </button>
+    ) : (
       <KeptLink to={url} prefetch="intent" className="gm-button gm-button-forest">
         {t('product.chooseOptions')}
         <ArrowIcon className="size-4" />
       </KeptLink>
+    );
+  }
+
+  // Framed by the store: to the store's own cart.
+  if (host.embedded) {
+    return (
+      <button
+        type="button"
+        aria-busy={hostAdd.status === 'adding'}
+        disabled={hostAdd.status === 'adding'}
+        onClick={() =>
+          void (async () => {
+            const result = await hostAdd.add({
+              productId: storeNumber(product.id),
+              variantId: storeNumber(variant.id),
+              quantity: Math.max(1, variant.minimumQuantity),
+            });
+            view?.notify(result);
+            if (result.ok) setTimeout(hostAdd.reset, 2500);
+          })()
+        }
+        className="gm-button gm-button-forest"
+      >
+        {hostAdd.status === 'added'
+          ? COPY.product.added
+          : hostAdd.status === 'adding'
+            ? COPY.product.adding
+            : t('product.addToCart')}
+        {hostAdd.status === 'added' ? <CheckIcon className="size-4" /> : <ArrowIcon className="size-4" />}
+      </button>
     );
   }
 

@@ -64,6 +64,8 @@
   --color-ink: #1b2a20;
   --color-ink-muted: #5b6a5f;
   --color-coral-deep: #b9443f;
+  /* The holiday offers: a candle-lit gilt for stars and baubles, drawn only - never text on a light ground. */
+  --color-gilt: #c9a45c;
   --color-error: #b42318;
   --color-success: #067647;
   --color-warning: #b54708;

@@ -4,11 +4,12 @@ import type {LandingProductFragment} from 'storefrontapi.generated';
 import {COPY, RITUALS} from '~/lib/green-month';
 import {LandingProductCard, LandingProductCardPlaceholder} from './LandingProductCard';
 import {DropIcon, Sprig} from './marks';
+import {ShippingNudge} from './Holiday';
 
 export type CatalogData = Promise<{singles: LandingProductFragment[]; blends: LandingProductFragment[]} | null>;
 
 /**
- * The funnel's heart: the visitor says what they need - immunity, sleep, focus, a fresh home - and gets the oils and
+ * The funnel's heart: the visitor says what they look for this season - citrus, comfort, winter care - and gets the oils and
  * blends for it, each one tap from the cart. Tabs (the ARIA pattern, arrow keys between them) over one panel.
  */
 export function Rituals({catalog}: {catalog: CatalogData}) {
@@ -33,6 +34,7 @@ export function Rituals({catalog}: {catalog: CatalogData}) {
             {rituals.heading}
           </h2>
           <p className="gm-lead mt-5 max-w-lead text-ink-muted">{rituals.lead}</p>
+          <ShippingNudge className="mt-6" />
         </div>
 
         <div
@@ -93,11 +95,11 @@ export function Rituals({catalog}: {catalog: CatalogData}) {
 /** The ritual's products, those in stock first; their places while they load. */
 function RitualGrid({products, ritualId}: {products?: LandingProductFragment[]; ritualId?: string}) {
   return (
-    <ul key={ritualId} className="gm-ritual-enter grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+    <ul key={ritualId} className="gm-ritual-enter grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
       {products
-        ? products.slice(0, 8).map((product) => (
+        ? products.map((product) => (
             <li key={product.id}>
-              <LandingProductCard product={product} sizes="(min-width: 990px) 15vw, (min-width: 750px) 22vw, 46vw" />
+              <LandingProductCard product={product} sizes="(min-width: 990px) 19vw, (min-width: 750px) 30vw, 46vw" />
             </li>
           ))
         : Array.from({length: 8}, (_, index) => (

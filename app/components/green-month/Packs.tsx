@@ -6,6 +6,8 @@ import {LandingProductCard, LandingProductCardPlaceholder} from './LandingProduc
 
 export type ExtrasData = Promise<{
   packs: LandingProductFragment[];
+  /** The diffusers to give (`GIFT_DIFFUSERS`), those for sale first. */
+  diffusers: LandingProductFragment[];
   reviews: (LandingReviewFragment & {product: string})[];
 } | null>;
 

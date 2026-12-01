@@ -1,25 +1,11 @@
 import {Suspense} from 'react';
 import {Await} from 'react-router';
-import {COPY} from '~/lib/green-month';
+import {COPY, plain, RESERVATION} from '~/lib/green-month';
 import type {ExtrasData} from './Packs';
 
 /** How many reviews the wall shows, and the least a comment says to be worth quoting. */
 const SHOWN = 6;
 const MIN_COMMENT = 50;
-/** A five-star review with a reservation in it ("my only remark…") belongs on the product's page, not on the wall. */
-const RESERVATION = /забележк|не ми харесва|единственото|минус|непременно/i;
-
-/** The API gives a review's words as the customer's form stored them, with HTML's entities ("&quot;"): as plain text. */
-const ENTITIES: Record<string, string> = {
-  '&quot;': '"',
-  '&#39;': "'",
-  '&apos;': "'",
-  '&amp;': '&',
-  '&lt;': '<',
-  '&gt;': '>',
-};
-const plain = (text: string) => text.replace(/&(?:quot|#39|apos|amp|lt|gt);/g, (entity) => ENTITIES[entity]);
-
 /**
  * Customers' own words, as they wrote them on mohana.bg: the five-star reviews with something to say, newest first.
  * Nothing written here - with no such reviews the section is not shown.
