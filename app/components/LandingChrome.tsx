@@ -1,13 +1,12 @@
 import {Suspense, useEffect, useState} from 'react';
-import {Await, Link, useAsyncValue, useMatches} from 'react-router';
-import {useOptimisticCart, useTranslation} from '@cloudcart/nitrogen';
+import {Await, useMatches} from 'react-router';
+import {useTranslation} from '@cloudcart/nitrogen';
 import {Image} from '@cloudcart/nitrogen-react';
 import type {CartApiQueryFragment, FooterQuery, HeaderQuery} from 'storefrontapi.generated';
 import {FooterPolicies} from '~/components/Footer';
-import {useOpenCart} from '~/components/Header';
 import {CartIcon} from '~/components/ui/icons';
 import {Countdown} from '~/components/ui/Countdown';
-import {useHost} from '~/lib/green-month-host';
+import {openCart as openCampaignCart, useCampaignCart} from '~/lib/green-month-host';
 import type {Streamed} from '~/lib/visitor';
 
 /**
@@ -40,7 +39,6 @@ export function useLanding() {
  */
 export function LandingHeader({
   header,
-  cart,
   landing,
 }: {
   header: HeaderQuery;
@@ -86,61 +84,29 @@ export function LandingHeader({
           </p>
         )}
         <div className="ml-auto">
-          <Suspense fallback={<CartPill count={0} />}>
-            <Await resolve={cart}>
-              <CartPillFromCart />
-            </Await>
-          </Suspense>
+          <CartPill />
         </div>
       </div>
     </header>
   );
 }
 
-function CartPillFromCart() {
-  const original = useAsyncValue() as CartApiQueryFragment | null;
-  const cart = useOptimisticCart(original);
-  return <CartPill count={cart?.totalQuantity ?? 0} />;
-}
-
-/**
- * The cart as a pill: its icon and how many items it holds; it opens the cart drawer. Framed by the store, the cart is
- * the store's own: the pill leads to its cart page and counts what this visit added to it.
- */
-function CartPill({count}: {count: number}) {
-  const {t} = useTranslation();
-  const openCart = useOpenCart();
-  const host = useHost();
-
-  if (host.embedded) {
-    return (
-      <a
-        href={host.cartUrl}
-        target="_top"
-        aria-label={t('header.cart', {count: host.added})}
+function CartPill() {
+  const {t}=useTranslation();
+  const {cart}=useCampaignCart();
+  const count=cart?.totalQuantity ?? 0;
+  return (
+      <button
+        type="button" onClick={openCampaignCart} aria-haspopup="dialog"
+        aria-label={t('header.cart', {count: count})}
         className="gm-cart-pill inline-flex h-11 items-center gap-2 rounded-full px-4 font-medium hover:no-underline"
       >
         <CartIcon className="size-5" />
         <span aria-hidden="true" className="tabular-nums">
-          {host.added}
+          {count}
         </span>
-      </a>
+      </button>
     );
-  }
-
-  return (
-    <Link
-      to="/cart"
-      onClick={openCart}
-      aria-label={t('header.cart', {count})}
-      className="gm-cart-pill inline-flex h-11 items-center gap-2 rounded-full px-4 font-medium hover:no-underline"
-    >
-      <CartIcon className="size-5" />
-      <span aria-hidden="true" className="tabular-nums">
-        {count}
-      </span>
-    </Link>
-  );
 }
 
 /** Whether the page has scrolled from its top. */

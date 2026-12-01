@@ -1,19 +1,17 @@
 import {createContext, type ReactNode, use, useCallback, useEffect, useMemo, useState} from 'react';
 import {useFetcher} from 'react-router';
 import {useTranslation} from '@cloudcart/nitrogen';
-import {AddToCartButton, Image, KeptLink, RichText} from '@cloudcart/nitrogen-react';
+import {Image, RichText} from '@cloudcart/nitrogen-react';
 import type {GreenMonthProductQuery, LandingProductFragment} from 'storefrontapi.generated';
-import {AddToCartOffers} from '~/components/AddToCartOffers';
 import {Dialog} from '~/components/Dialog';
 import {AccordionItem} from '~/components/ui/Accordion';
 import {CloseIcon} from '~/components/ui/icons';
 import {ImagePlaceholder} from '~/components/ui/ImagePlaceholder';
 import {Price} from '~/components/ui/Price';
 import {QuantityStepper} from '~/components/ui/QuantityStepper';
-import {ADD_TO_CART_FETCHER_KEY} from '~/lib/cart';
 import {COPY, plain, RESERVATION, splitTitle} from '~/lib/green-month';
-import {addToHostCart, type HostLine, storeNumber, useHost} from '~/lib/green-month-host';
-import {quickAddOf} from '~/lib/quick-add';
+import {addToHostCart, type HostLine, openCart, storeNumber, useCampaignCart} from '~/lib/green-month-host';
+import {CampaignCartDrawer} from './CampaignCart';
 import {shownCompareAtPrice} from '~/lib/variants';
 import {ArrowIcon, CheckIcon, LeafIcon} from './marks';
 
@@ -44,6 +42,8 @@ export function useProductView() {
 export function ProductViewProvider({children}: {children: ReactNode}) {
   const [preview, setPreview] = useState<LandingProductFragment | null>(null);
   const [open, setOpen] = useState(false);
+  const cart = useCampaignCart();
+  useEffect(() => { if (cart.open) setOpen(false); }, [cart.open]);
   const [notice, setNotice] = useState<(Notice & {key: number}) | null>(null);
   const fetcher = useFetcher<{product: ViewProduct | null}>();
   const {load} = fetcher;
@@ -80,7 +80,7 @@ export function ProductViewProvider({children}: {children: ReactNode}) {
       <Dialog
         open={open}
         onClose={() => setOpen(false)}
-        heading={preview ? splitTitle(preview.title).name : COPY.product.loading}
+        heading={preview ? splitTitle(preview.title,preview.handle).name : COPY.product.loading}
         variant="fullscreen"
         bare
       >
@@ -94,7 +94,8 @@ export function ProductViewProvider({children}: {children: ReactNode}) {
           />
         )}
       </Dialog>
-      {notice && <Toast key={notice.key} notice={notice} onClose={() => setNotice(null)} />}
+      {notice && !cart.open && <Toast key={notice.key} notice={notice} onClose={() => setNotice(null)} />}
+      <CampaignCartDrawer />
     </ProductViewContext>
   );
 }
@@ -111,8 +112,8 @@ function ProductWindow({
   onClose: () => void;
 }) {
   const {t} = useTranslation();
-  const {kind, name, detail} = splitTitle(preview.title);
-  const percent = (product?.discount ?? preview.discount)?.percent;
+  const {kind, name, detail} = splitTitle(preview.title,preview.handle);
+  const percent = preview.productType === 'bundle' ? null : (product?.discount ?? preview.discount)?.percent;
 
   return (
     <div className="gm-pv-layer">
@@ -260,7 +261,12 @@ function Details({product, onClose}: {product: ViewProduct; onClose: () => void}
         )}
       </p>
 
-      {product.shortDescription && <RichText data={product.shortDescription} className="gm-pv-prose mt-5 text-ink" />}
+      {product.productType === 'bundle' ? (() => {
+        const before = shownCompareAtPrice(variant?.compareAtPrice ?? product.bundle?.compareAtPrice,product.discount);
+        if (!variant || !before || before.currencyCode !== variant.price.currencyCode || Number(before.amount)<=Number(variant.price.amount)) return null;
+        const percent=(Number(before.amount)-Number(variant.price.amount))/Number(before.amount);
+        return <p className="gm-pv-prose mt-5 text-ink">Спестяваш {new Intl.NumberFormat('bg-BG',{style:'percent',maximumFractionDigits:2}).format(percent)} с този пакет.</p>;
+      })() : product.shortDescription && <RichText data={product.shortDescription} className="gm-pv-prose mt-5 text-ink" />}
 
       {choices.map((option) => (
         <fieldset key={option.name} className="mt-6">
@@ -326,7 +332,7 @@ function Details({product, onClose}: {product: ViewProduct; onClose: () => void}
       <div className="mt-10 border-t border-ink/10">
         {product.descriptionHtml.trim() && (
           <AccordionItem title={COPY.product.description} defaultOpen className="border-ink/10">
-            <RichText data={product.descriptionHtml} headingStart={4} className="gm-pv-prose text-ink" />
+            <RichText data={product.descriptionHtml.replace(/(Небюлайзер)\s+Небюлайзер/gi,'$1')} headingStart={4} className="gm-pv-prose text-ink" />
           </AccordionItem>
         )}
         {product.tabs
@@ -364,21 +370,21 @@ function Details({product, onClose}: {product: ViewProduct; onClose: () => void}
  */
 function Buy({product, variant, onClose}: {product: ViewProduct; variant: ViewVariant; onClose: () => void}) {
   const {t} = useTranslation();
-  const host = useHost();
   const min = Math.max(1, variant.minimumQuantity);
   const [quantity, setQuantity] = useState(min);
   const {status, message, add} = useHostAdd();
   // This storefront's own add asked the store's up-sell first, as the cards do; its answer opens the cart.
-  const [asked, setAsked] = useState(false);
   const pack = product.productType === 'bundle';
   const parts = product.bundle?.products ?? [];
-  const partsReady = parts.every((part) => part.product.variants.nodes[0]?.availableForSale);
+  const [pickedParts,setPickedParts]=useState<Record<string,string>>({});
+  const componentVariant=(part:typeof parts[number])=>part.product.variants.nodes.find(v=>v.availableForSale && v.id===pickedParts[part.product.id]) ?? part.product.variants.nodes.find(v=>v.availableForSale);
+  const partsReady = parts.length>0 && parts.every(part=>componentVariant(part));
 
   if (!product.availableForSale || !variant.availableForSale || (pack && !partsReady)) {
     return <p className="mt-8 font-bold text-coral-deep">{t('product.soldOut')}</p>;
   }
 
-  if (host.embedded && status === 'added') {
+  if (status === 'added') {
     return (
       <div className="gm-pv-added mt-8" role="status">
         <p className="flex items-center gap-2 font-bold text-forest">
@@ -386,10 +392,10 @@ function Buy({product, variant, onClose}: {product: ViewProduct; variant: ViewVa
           {COPY.product.added}
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
-          <a href={host.cartUrl} target="_top" className="gm-button gm-button-forest">
+          <button type="button" onClick={openCart} className="gm-button gm-button-forest">
             {COPY.product.toCart}
             <ArrowIcon className="size-4" />
-          </a>
+          </button>
           <button type="button" onClick={onClose} className="gm-button gm-button-line text-forest">
             {COPY.product.keepShopping}
           </button>
@@ -402,20 +408,25 @@ function Buy({product, variant, onClose}: {product: ViewProduct; variant: ViewVa
     <QuantityStepper value={quantity} min={min} onChange={(value) => setQuantity(value)} className="bg-paper" />
   );
 
-  if (host.embedded) {
-    const line: HostLine = {
+  const line: HostLine = {
       productId: storeNumber(product.id),
       variantId: storeNumber(variant.id),
       quantity,
       parts: pack
         ? parts.map((part) => ({
             productId: storeNumber(part.product.id),
-            variantId: storeNumber(part.product.variants.nodes[0].id),
+            variantId: storeNumber(componentVariant(part)!.id),
           }))
         : undefined,
     };
     return (
       <div className="gm-pv-buy mt-8">
+        {pack && parts.filter(p=>p.product.variants.nodes.filter(v=>v.availableForSale).length>1).map(part=><label key={part.product.id} className="grid w-full gap-2">
+           {part.product.title}
+           <select value={componentVariant(part)?.id} onChange={event=>setPickedParts({...pickedParts,[part.product.id]:event.target.value})}>
+             {part.product.variants.nodes.filter(v=>v.availableForSale).map(v=><option key={v.id} value={v.id}>{v.title}</option>)}
+           </select>
+         </label>)}
         {stepper}
         <button
           type="button"
@@ -434,45 +445,6 @@ function Buy({product, variant, onClose}: {product: ViewProduct; variant: ViewVa
         )}
       </div>
     );
-  }
-
-  if (pack) {
-    return (
-      <div className="gm-pv-buy mt-8">
-        <KeptLink to={`/product/${product.handle}`} className="gm-button gm-button-forest flex-1 justify-center">
-          {COPY.product.view}
-          <ArrowIcon className="size-4" />
-        </KeptLink>
-      </div>
-    );
-  }
-
-  const {line: quickLine} = quickAddOf(product, variant);
-  const line = {...quickLine, quantity};
-  return (
-    <div className="gm-pv-buy mt-8">
-      {stepper}
-      <AddToCartButton
-        className="gm-button gm-button-forest flex-1 justify-center"
-        onClick={() => setAsked(true)}
-        fetcherKey={ADD_TO_CART_FETCHER_KEY}
-        upSell="check"
-        showErrors={false}
-        lines={[line]}
-      >
-        {COPY.product.add}
-        <ArrowIcon className="size-4" />
-      </AddToCartButton>
-      {asked && (
-        <AddToCartOffers
-          fetcherKey={ADD_TO_CART_FETCHER_KEY}
-          line={line}
-          refusals="here"
-          onSettled={() => setAsked(false)}
-        />
-      )}
-    </div>
-  );
 }
 
 /** An add to the store's own cart and how it went: added for a moment, then ready again. */
@@ -493,15 +465,14 @@ export function useHostAdd() {
 /** The word after a quick add: added, with the way to the cart - or why not. */
 function Toast({notice, onClose}: {notice: Notice; onClose: () => void}) {
   const {t} = useTranslation();
-  const host = useHost();
   return (
     <div role="status" className="gm-toast" data-failed={!notice.ok || undefined}>
       {notice.ok ? <CheckIcon className="size-5 shrink-0 text-leaf" /> : null}
       <p className="flex-1">{notice.ok ? COPY.product.added : (notice.message ?? COPY.product.failed)}</p>
       {notice.ok && (
-        <a href={host.cartUrl} target="_top" className="font-bold text-leaf underline-offset-4 hover:underline">
+        <button type="button" onClick={openCart} className="font-bold text-leaf underline-offset-4 hover:underline">
           {COPY.product.toCart}
-        </a>
+        </button>
       )}
       <button type="button" aria-label={t('actions.close')} onClick={onClose} className="-mr-2 p-2 text-cream/70">
         <CloseIcon aria-hidden="true" className="size-4" />

@@ -72,7 +72,7 @@ async function loadCriticalData({context}: Route.LoaderArgs) {
       blends: data.blends?.productsCount ?? 0,
       diffusers: (data.diffusers?.productsCount ?? 0) + (data.nebulizers?.productsCount ?? 0),
     },
-    spotlight: data.spotlight,
+    spotlight: data.spotlight?.availableForSale ? data.spotlight : null,
   };
 }
 
@@ -92,8 +92,8 @@ function loadDeferredData({context}: Route.LoaderArgs) {
       }),
     )
     .then((data) => ({
-      singles: data.singles?.products.nodes ?? [],
-      blends: data.blends?.products.nodes ?? [],
+      singles: data.singles?.products.nodes.filter(p=>p.availableForSale && p.selectedOrFirstAvailableVariant?.availableForSale) ?? [],
+      blends: data.blends?.products.nodes.filter(p=>p.availableForSale && p.selectedOrFirstAvailableVariant?.availableForSale) ?? [],
     }))
     .catch((error: Error) => {
       console.error(error);
@@ -139,10 +139,7 @@ function dearestFirst<T extends {priceRange: {minVariantPrice: {amount: string}}
 
 /** The products in their order, those for sale first. */
 function forSaleFirst<T extends {availableForSale: boolean}>(products: T[]) {
-  return [
-    ...products.filter((product) => product.availableForSale),
-    ...products.filter((product) => !product.availableForSale),
-  ];
+  return products.filter(product=>product.availableForSale);
 }
 
 /** A promo pack's title starts with these words, whatever their case ("Промо пакет", "Промо Пакет"). */

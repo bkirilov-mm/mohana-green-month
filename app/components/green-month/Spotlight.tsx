@@ -1,12 +1,10 @@
 import {useState} from 'react';
 import {useTranslation} from '@cloudcart/nitrogen';
-import {AddToCartButton, Image, KeptLink} from '@cloudcart/nitrogen-react';
+import {Image, KeptLink} from '@cloudcart/nitrogen-react';
 import type {GreenMonthHeroQuery} from 'storefrontapi.generated';
-import {AddToCartOffers} from '~/components/AddToCartOffers';
 import {CardPrice} from '~/components/CardPrice';
-import {ADD_TO_CART_FETCHER_KEY} from '~/lib/cart';
 import {COPY, SPOTLIGHT} from '~/lib/green-month';
-import {storeNumber, useHost} from '~/lib/green-month-host';
+import {storeNumber} from '~/lib/green-month-host';
 import {quickAddOf} from '~/lib/quick-add';
 import {ArrowIcon, CheckIcon} from './marks';
 import {useHostAdd, useProductView} from './ProductView';
@@ -108,9 +106,7 @@ export function Spotlight({product}: {product: SpotlightProduct}) {
 
 function SpotlightAction({product}: {product: SpotlightProduct}) {
   const {t} = useTranslation();
-  const [asked, setAsked] = useState(false);
   const view = useProductView();
-  const host = useHost();
   const hostAdd = useHostAdd();
   const variant = product.selectedOrFirstAvailableVariant;
   const url = `/product/${product.handle}`;
@@ -118,7 +114,7 @@ function SpotlightAction({product}: {product: SpotlightProduct}) {
   if (!product.availableForSale || !variant?.availableForSale) {
     return <span className="text-ink-muted">{t('product.soldOut')}</span>;
   }
-  const {needsChoice, line} = quickAddOf(product, variant);
+  const {needsChoice} = quickAddOf(product, variant);
   if (needsChoice) {
     return view ? (
       <button
@@ -139,8 +135,7 @@ function SpotlightAction({product}: {product: SpotlightProduct}) {
   }
 
   // Framed by the store: to the store's own cart.
-  if (host.embedded) {
-    return (
+  return (
       <button
         type="button"
         aria-busy={hostAdd.status === 'adding'}
@@ -165,30 +160,5 @@ function SpotlightAction({product}: {product: SpotlightProduct}) {
             : t('product.addToCart')}
         {hostAdd.status === 'added' ? <CheckIcon className="size-4" /> : <ArrowIcon className="size-4" />}
       </button>
-    );
-  }
-
-  return (
-    <>
-      <AddToCartButton
-        className="gm-button gm-button-forest"
-        onClick={() => setAsked(true)}
-        fetcherKey={ADD_TO_CART_FETCHER_KEY}
-        upSell="check"
-        showErrors={false}
-        lines={[line]}
-      >
-        {t('product.addToCart')}
-        <ArrowIcon className="size-4" />
-      </AddToCartButton>
-      {asked && (
-        <AddToCartOffers
-          fetcherKey={ADD_TO_CART_FETCHER_KEY}
-          line={line}
-          refusals="cart"
-          onSettled={() => setAsked(false)}
-        />
-      )}
-    </>
   );
 }

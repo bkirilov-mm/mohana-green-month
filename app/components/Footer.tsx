@@ -1,4 +1,4 @@
-import {Suspense} from 'react';
+import {Suspense, useState, useEffect} from 'react';
 import {Await} from 'react-router';
 import {getPrivacyBanner, type SubscribeFormData, useTranslation} from '@cloudcart/nitrogen';
 import {SubscribeForm, type SubscribeFormPart, KeptNavLink} from '@cloudcart/nitrogen-react';
@@ -173,6 +173,21 @@ export function FooterPolicies({
   takesPrivacyRequests: boolean;
 }) {
   const {t} = useTranslation();
+  const [hostCookies,setHostCookies] = useState<boolean | null>(null);
+  useEffect(()=>{
+    if (window.parent === window || !document.referrer) return;
+    const origin=new URL(document.referrer).origin;
+    if (!['https://mohana.bg','https://www.mohana.bg'].includes(origin)) return;
+    setHostCookies(false);
+    const receive=(event:MessageEvent)=>{
+      if(event.source===window.parent && event.origin===origin && event.data?.source==='mohana-cookie-controls') setHostCookies(event.data.available===true);
+    };
+    window.addEventListener('message',receive);
+    const query=()=>window.parent.postMessage({source:'mohana-holiday-cart',type:'cookie-controls'},origin);
+    query();
+    window.addEventListener('focus',query);
+    return ()=>{window.removeEventListener('message',receive);window.removeEventListener('focus',query);};
+  },[]);
   if (!policies.length && !hasCookieConsent && !takesPrivacyRequests) return null;
 
   return (
@@ -192,11 +207,20 @@ export function FooterPolicies({
             </KeptNavLink>
           </li>
         )}
-        {hasCookieConsent && (
+        {hostCookies === false && <li><a href="https://mohana.bg/page/cookie-policy" target="_blank" rel="noopener noreferrer">Политика за бисквитките</a></li>}
+        {(hostCookies ?? hasCookieConsent) && (
           <li>
             <button
               type="button"
-              onClick={() => getPrivacyBanner()?.showPreferences()}
+              onClick={() => {
+                if (window.parent !== window && document.referrer) {
+                  const origin=new URL(document.referrer).origin;
+                  if (['https://mohana.bg','https://www.mohana.bg'].includes(origin)) {
+                    window.parent.postMessage({source:'mohana-holiday-cart',type:'cookies'},origin);return;
+                  }
+                }
+                getPrivacyBanner()?.showPreferences();
+              }}
               className="hover:text-foreground"
             >
               {t('footer.cookieSettings')}

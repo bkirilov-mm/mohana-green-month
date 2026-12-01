@@ -1,14 +1,12 @@
-import {type ReactNode, useState} from 'react';
+import {type ReactNode} from 'react';
 import {useTranslation} from '@cloudcart/nitrogen';
-import {AddToCartButton, Image, KeptLink} from '@cloudcart/nitrogen-react';
+import {Image, KeptLink} from '@cloudcart/nitrogen-react';
 import type {LandingProductFragment} from 'storefrontapi.generated';
-import {AddToCartOffers} from '~/components/AddToCartOffers';
 import {CardPrice} from '~/components/CardPrice';
 import {ChevronRightIcon, PlusIcon} from '~/components/ui/icons';
 import {ImagePlaceholder} from '~/components/ui/ImagePlaceholder';
-import {ADD_TO_CART_FETCHER_KEY} from '~/lib/cart';
 import {splitTitle} from '~/lib/green-month';
-import {storeNumber, useHost} from '~/lib/green-month-host';
+import {storeNumber} from '~/lib/green-month-host';
 import {quickAddOf} from '~/lib/quick-add';
 import {CheckIcon} from './marks';
 import {useHostAdd, useProductView} from './ProductView';
@@ -96,10 +94,10 @@ export function LandingProductCard({
   viewLabel?: string;
 }) {
   const {t} = useTranslation();
-  const {kind, name, detail} = splitTitle(product.title);
+  const {kind, name, detail} = splitTitle(product.title,product.handle);
   const variant = product.selectedOrFirstAvailableVariant;
   const url = `/product/${product.handle}`;
-  const percent = product.discount?.percent;
+  const percent = product.productType === 'bundle' ? null : product.discount?.percent;
 
   return (
     <article className="gm-card h-full">
@@ -152,16 +150,14 @@ function CardLink({product, url, children}: {product: LandingProductFragment; ur
 /** Quick add, or the product's window when it must be chosen there. Nothing for a product sold out. */
 function CardAction({product, url, viewLabel}: {product: LandingProductFragment; url: string; viewLabel?: string}) {
   const {t} = useTranslation();
-  const [asked, setAsked] = useState(false);
   const view = useProductView();
-  const host = useHost();
   const variant = product.selectedOrFirstAvailableVariant;
 
   if (!product.availableForSale || !variant?.availableForSale) {
     return <span className="text-small text-ink-muted">{t('product.soldOut')}</span>;
   }
 
-  const {needsChoice, line} = quickAddOf(product, variant);
+  const {needsChoice} = quickAddOf(product, variant);
 
   if (needsChoice) {
     const label = (
@@ -182,39 +178,12 @@ function CardAction({product, url, viewLabel}: {product: LandingProductFragment;
     );
   }
 
-  if (host.embedded) {
-    return (
+  return (
       <HostQuickAdd
         productId={storeNumber(product.id)}
         variantId={storeNumber(variant.id)}
         quantity={Math.max(1, variant.minimumQuantity)}
       />
-    );
-  }
-
-  return (
-    <div className="gm-card-add">
-      <AddToCartButton
-        className="gm-add"
-        onClick={() => setAsked(true)}
-        fetcherKey={ADD_TO_CART_FETCHER_KEY}
-        // The store's up-sell first, as its listings ask it; the cart says why an add was refused.
-        upSell="check"
-        showErrors={false}
-        lines={[line]}
-      >
-        <PlusIcon className="size-5" />
-        <span className="sr-only">{t('product.addToCart')}</span>
-      </AddToCartButton>
-      {asked && (
-        <AddToCartOffers
-          fetcherKey={ADD_TO_CART_FETCHER_KEY}
-          line={line}
-          refusals="cart"
-          onSettled={() => setAsked(false)}
-        />
-      )}
-    </div>
   );
 }
 

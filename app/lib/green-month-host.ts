@@ -1,150 +1,83 @@
 import {useSyncExternalStore} from 'react';
+import type {CampaignCart} from '~/routes/api.green-month-cart';
 
-/**
- * The Green Month page lives on mohana.bg itself: the store's content page `/page/green-month` frames it
- * (`public/mohana/landing.js`). There the cart is the store's own - the one its header, its cart page and its checkout
- * show - so an add goes to it through the framing page, which is on the store's address and may post to its
- * `/cart/add`. Opened on its own address, the page keeps this storefront's cart instead.
- *
- * The two pages talk by `postMessage`: the page says hello, the store's page answers that it is ready (and where its
- * cart is), and each add is a request with an id that the store's page answers once the store has.
- */
-
-/** The store's addresses: only a page framing this one from them is answered, or believed. */
-export const HOST_ORIGINS = ['https://mohana.bg', 'https://www.mohana.bg'];
-
-const PAGE = 'mohana-green-month';
-const HOST = 'mohana-green-month-host';
-/** How long an add may take before the page says it failed. */
-const TIMEOUT = 15000;
-
-/** What the store's `/cart/add` takes: the numbers of its product and variant, and of a pack's parts. */
-export type HostLine = {
-  productId: number;
-  variantId: number;
-  quantity: number;
-  /** A promo pack's parts, each the product and the variant it holds. */
-  parts?: {productId: number; variantId: number}[];
-};
-
-export type HostResult = {ok: true} | {ok: false; message?: string};
-
-type State = {
-  /** Whether the store's page framed this one and answered. */
-  embedded: boolean;
-  /** The store's cart page. */
-  cartUrl: string;
-  /** How many items this visit added to the store's cart. */
-  added: number;
-};
-
-let state: State = {embedded: false, cartUrl: 'https://mohana.bg/cart', added: 0};
-let hostOrigin: string | null = null;
-let started = false;
-let nextId = 1;
+export type HostLine = {productId: number; variantId: number; quantity: number; parts?: {variantId: number; productId: number}[]};
+type State = {cart: CampaignCart | null; pending: boolean; message: string; confirmed: boolean; open: boolean};
+const initial: State = {cart: null, pending: false, confirmed: true, message: '', open: false};
+let state = initial;
 const listeners = new Set<() => void>();
-const pending = new Map<number, (result: HostResult) => void>();
+let initialized = false;
+let cartId: string | null = null;
+const key = 'mohana-green-month-cart';
 
-function set(next: Partial<State>) {
-  state = {...state, ...next};
-  listeners.forEach((listener) => listener());
+function set(patch: Partial<State>) {
+  state = {...state, ...patch};
+  listeners.forEach(fn => fn());
 }
 
-/** The added count lives in the tab for the visit, so it survives a reload of the frame. */
-const ADDED_KEY = 'gm-host-added';
-function readAdded() {
-  try {
-    return Number(sessionStorage.getItem(ADDED_KEY)) || 0;
-  } catch {
-    return 0;
+function subscribe(fn: () => void) {
+  listeners.add(fn);
+  if (!initialized) {
+    initialized = true;
+    try { cartId = sessionStorage.getItem(key); } catch { /* Private browsing can disable storage. */ }
+    void refresh();
+    window.addEventListener('pageshow', () => void refresh());
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); });
   }
+  return () => { listeners.delete(fn); };
 }
-function writeAdded(added: number) {
+
+type Mutation = {operation: 'add' | 'bundle' | 'update' | 'remove'; id: string; quantity?: number; variantIds?: string[]; lineIds?: string[]};
+async function request(mutation?: Mutation) {
+  if (state.pending) return {ok:false, message:'Изчакай обновяването на количката.'};
+  set({pending:true, message:''});
   try {
-    sessionStorage.setItem(ADDED_KEY, String(added));
-  } catch {
-    // No storage in this frame: the count lasts as long as the page.
-  }
-}
-
-function start() {
-  if (started || typeof window === 'undefined') return;
-  started = true;
-  if (window.parent === window) return;
-
-  window.addEventListener('message', (event) => {
-    if (event.source !== window.parent || !HOST_ORIGINS.includes(event.origin)) return;
-    const data = event.data as {
-      source?: string;
-      type?: string;
-      id?: number;
-      ok?: boolean;
-      message?: string;
-      cartUrl?: string;
-    };
-    if (data?.source !== HOST) return;
-
-    if (data.type === 'ready') {
-      hostOrigin = event.origin;
-      const cartUrl =
-        typeof data.cartUrl === 'string' && data.cartUrl.startsWith(event.origin)
-          ? data.cartUrl
-          : `${event.origin}/cart`;
-      set({embedded: true, cartUrl, added: readAdded()});
-    } else if (data.type === 'result' && typeof data.id === 'number') {
-      const resolve = pending.get(data.id);
-      pending.delete(data.id);
-      resolve?.(
-        data.ok ? {ok: true} : {ok: false, message: typeof data.message === 'string' ? data.message : undefined},
-      );
-    }
-  });
-
-  // The store's page may be on either address; the browser delivers the hello only to the one it is on.
-  for (const origin of HOST_ORIGINS) window.parent.postMessage({source: PAGE, type: 'hello'}, origin);
-}
-
-function subscribe(listener: () => void) {
-  start();
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-const SERVER_STATE: State = {embedded: false, cartUrl: 'https://mohana.bg/cart', added: 0};
-
-/** Whether the page is framed by the store, its cart's address and what this visit added. */
-export function useHost() {
-  return useSyncExternalStore(
-    subscribe,
-    () => state,
-    () => SERVER_STATE,
-  );
-}
-
-/** Adds a line to the store's own cart, through the page that frames this one. */
-export function addToHostCart(line: HostLine): Promise<HostResult> {
-  if (!hostOrigin) return Promise.resolve({ok: false});
-  const id = nextId++;
-  const origin = hostOrigin;
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => {
-      pending.delete(id);
-      resolve({ok: false});
-    }, TIMEOUT);
-    pending.set(id, (result) => {
-      clearTimeout(timer);
-      if (result.ok) {
-        const added = state.added + line.quantity;
-        writeAdded(added);
-        set({added});
-      }
-      resolve(result);
+    const response = await fetch('/api/green-month-cart', {
+      method: mutation ? 'POST' : 'GET', cache:'no-store',
+      headers:{...(cartId ? {'X-Mohana-Cart':cartId} : {}), ...(mutation ? {'Content-Type':'application/json'} : {})},
+      body: mutation ? JSON.stringify(mutation) : undefined, signal: AbortSignal.timeout(15000)
     });
-    window.parent.postMessage({source: PAGE, type: 'add', id, line}, origin);
-  });
+    const data = await response.json() as {cart?: CampaignCart | null; message?: string};
+    if (!Object.hasOwn(data,'cart')) throw new Error(data.message || 'Не успяхме да заредим количката.');
+    cartId = data.cart?.id ?? null;
+    try { if (cartId) sessionStorage.setItem(key,cartId); else sessionStorage.removeItem(key); } catch { /* Retain the identity in this tab. */ }
+    set({cart:data.cart ?? null, confirmed:true, message:data.message || ''});
+    return {ok:response.ok && !data.message, message:data.message};
+  } catch (error) {
+    const message = error instanceof Error && error.name === 'Error' ? error.message : 'Връзката прекъсна. Обнови количката и провери продуктите.';
+    set({confirmed:!cartId, message});
+    return {ok:false,message};
+  } finally {set({pending:false});}
 }
-
-/** The number at the end of a Storefront API id ("gid://cloudcart/Product/328"): the store's own. */
-export function storeNumber(gid: string) {
-  return Number(gid.slice(gid.lastIndexOf('/') + 1));
+export async function refresh() { if (cartId && !state.pending) await request(); }
+export function openCart() { set({open:true}); void refresh(); }
+export function closeCart() { set({open:false}); }
+export function useCampaignCart() {return useSyncExternalStore(subscribe,()=>state,()=>initial);}
+export function useHost() {
+  const {cart} = useCampaignCart();
+  return {embedded:true, added:cart?.totalQuantity ?? 0};
 }
+export function changeCart(mutation: Mutation) {
+  if (!state.confirmed) return Promise.resolve({ok:false,message:'Обнови количката и опитай отново.'});
+  return request(mutation);
+}
+export async function addToHostCart(line: HostLine) {
+  const gid = (type:string,id:number) => 'gid://cloudcart/'+type+'/'+id;
+  const previous = Number(state.cart?.total.amount ?? 0);
+  const result = await changeCart(line.parts?.length
+    ? {operation:'bundle',id:gid('Product',line.productId),quantity:line.quantity,variantIds:line.parts.map(p=>gid('ProductVariant',p.variantId))}
+    : {operation:'add',id:gid('ProductVariant',line.variantId),quantity:line.quantity});
+  if (result.ok) {
+    set({open:true});
+    const value = Number(state.cart?.total.amount ?? 0) - previous;
+    if (window.parent !== window && document.referrer) {
+      const origin = new URL(document.referrer).origin;
+      if (['https://mohana.bg','https://www.mohana.bg'].includes(origin)) window.parent.postMessage({
+        source:'mohana-holiday-cart',type:'added',product:line.productId,quantity:line.quantity,
+        value:Math.max(0,Number(value.toFixed(2))),currency:state.cart?.total.currencyCode
+      },origin);
+    }
+  }
+  return result;
+}
+export function storeNumber(gid:string) {return Number(gid.slice(gid.lastIndexOf('/')+1));}

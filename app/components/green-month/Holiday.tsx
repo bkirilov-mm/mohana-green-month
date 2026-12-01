@@ -33,24 +33,12 @@ export function ChristmasBlends({catalog}: {catalog: CatalogData}) {
         </div>
 
         <ul className="mt-12 grid gap-4 md:gap-6 lg:grid-cols-2">
-          {CHRISTMAS_BLENDS.map((blend) => (
+          <Suspense fallback={<LandingProductCardPlaceholder />}><Await resolve={catalog}>{data=>CHRISTMAS_BLENDS.flatMap(blend=>{
+            const product=data?.blends.find(item=>item.handle===blend.handle);
+            return product ? [
             <li key={blend.handle} className="gm-xmas gm-dark gm-snow gm-reveal">
               <div className="gm-xmas-card">
-                <Suspense fallback={<LandingProductCardPlaceholder />}>
-                  <Await resolve={catalog}>
-                    {(data) => {
-                      const product = data?.blends.find((item) => item.handle === blend.handle);
-                      return product ? (
-                        <LandingProductCard
-                          product={product}
-                          sizes="(min-width: 990px) 20vw, (min-width: 750px) 36vw, 46vw"
-                        />
-                      ) : (
-                        <LandingProductCardPlaceholder />
-                      );
-                    }}
-                  </Await>
-                </Suspense>
+                <LandingProductCard product={product} sizes="(min-width: 990px) 20vw, (min-width: 750px) 36vw, 46vw" />
               </div>
               <div className="gm-xmas-notes">
                 <p className="gm-eyebrow text-gilt">{blend.mood}</p>
@@ -64,7 +52,7 @@ export function ChristmasBlends({catalog}: {catalog: CatalogData}) {
                 </dl>
               </div>
             </li>
-          ))}
+            ] : [];})}</Await></Suspense>
         </ul>
       </div>
     </section>

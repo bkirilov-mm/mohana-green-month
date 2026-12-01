@@ -114,9 +114,10 @@ const GREEN_MONTH_PRODUCT_QUERY = `#graphql
             featuredImage {
               ...ViewImage
             }
-            variants(first: 1) {
+            variants(first: 100) {
               nodes {
                 id
+                title
                 availableForSale
               }
             }

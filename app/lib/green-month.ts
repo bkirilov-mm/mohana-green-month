@@ -35,7 +35,7 @@ export const SPOTLIGHT = {
     {value: '500 мл', label: 'резервоар'},
     {value: 'до 20 ч', label: 'работа'},
     {value: '50 м²', label: 'помещение'},
-    {value: '728', label: 'цвята светлина'},
+    {value: '728', label: 'цветови комбинации'},
   ],
 } as const;
 
@@ -302,7 +302,8 @@ export const COPY = {
  * A product's title as the page sets it: Mohana writes "Етерично масло Лимон, Lemon, 10ml" - the kind, the name, its
  * other name and the bottle's size. Unrecognised titles stay whole.
  */
-export function splitTitle(title: string) {
+export function splitTitle(rawTitle: string, handle = '') {
+  const title = rawTitle.replace(/(Небюлайзер)\s+Небюлайзер/gi, '$1').replace(/маслa/g, 'масла');
   const kind = KINDS.find((prefix) => title.toLowerCase().startsWith(prefix.toLowerCase()));
   const rest = (kind ? title.slice(kind.length) : title).replace(/\s+/g, ' ').trim();
   const parts = rest
@@ -310,7 +311,13 @@ export function splitTitle(title: string) {
     .map((part) => part.trim())
     .filter(Boolean);
   if (!kind || parts.length < 2) return {kind: kind ?? null, name: rest, detail: null};
-  const [name, ...others] = parts;
+  let [name, ...others] = parts;
+  if (handle === 'promo-paket-difuzer-s-distancionno-cvyat-darvesen-500ml-i-masla') name += ' с Motivation, Love и Спокоен ум';
+  else if (handle.endsWith('koledna-radost-topla-koleda-i-uelnes')) name += ' с Коледна радост, Топла Коледа и Уелнес';
+  else if (/^Дифузер Арома мъгла$/i.test(name) && others[0]) {
+    const color = others.find(part => /цвят/.test(part));
+    if (color) name += ' · ' + color;
+  }
   return {kind, name, detail: others.join(' · ').replace(/(\d)\s*(ml|мл)\.?/gi, '$1 мл')};
 }
 

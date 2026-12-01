@@ -86,92 +86,23 @@
     {once: true},
   );
 
-  // The cart bridge: the campaign page in the frame adds to this store's own cart - the one its header, cart page
-  // and checkout show - through this page, which is on the store's address and may post to its `/cart/add`. Only the
-  // frame's own address is answered. After each add the store's events fire on this page as after an add on a
-  // product page, so Google Analytics, Google Ads and the Meta pixel count it.
-  const PAGE = 'mohana-green-month';
-  const HOST = 'mohana-green-month-host';
-  const whole = (value) => Number.isInteger(value) && value > 0 && value < 1e9;
-
-  const reply = (message) => {
-    if (frame.contentWindow) frame.contentWindow.postMessage({source: HOST, ...message}, frameUrl.origin);
-  };
-
-  const errorOf = (json) => {
-    if (json && typeof json.msg === 'string' && json.msg) return json.msg;
-    if (json && json.field && typeof json.field === 'object') {
-      for (const messages of Object.values(json.field)) {
-        if (Array.isArray(messages) && typeof messages[0] === 'string') return messages[0];
-      }
-    }
-    return undefined;
-  };
-
-  const addToCart = async (line) => {
-    if (!line || !whole(line.productId) || !whole(line.variantId) || !whole(line.quantity)) return {ok: false};
-    const parts = Array.isArray(line.parts) ? line.parts : null;
-    if (parts && !parts.every((part) => part && whole(part.productId) && whole(part.variantId))) return {ok: false};
-
-    const body = new FormData();
-    if (parts && parts.length) {
-      // A promo pack: the pack, and each of its parts as the product's page sends them.
-      body.append('bundle_id', String(line.productId));
-      for (const part of parts) {
-        body.append(`bundle[${part.productId}][product_id]`, String(part.productId));
-        body.append(`bundle[${part.productId}][variant_id]`, String(part.variantId));
-      }
-    } else {
-      body.append('product_id', String(line.productId));
-      body.append('variant_id', String(line.variantId));
-    }
-    body.append('quantity', String(line.quantity));
-
-    const token = document.querySelector('meta[name="csrf-token"]');
-    try {
-      const response = await fetch(new URL('/cart/add', window.location.origin), {
-        method: 'POST',
-        body,
-        credentials: 'same-origin',
-        headers: {
-          Accept: 'application/json',
-          'X-Requested-With': 'XMLHttpRequest',
-          ...(token && token.content ? {'X-CSRF-TOKEN': token.content} : {}),
-        },
-      });
-      const json = await response.json().catch(() => null);
-      if (!response.ok || !json || json.status !== 'success') return {ok: false, message: errorOf(json)};
-
-      // The store's own events, as its product page fires them: its trackers listen for them.
-      const $ = window.jQuery;
-      if ($ && Array.isArray(json.events)) {
-        for (const name of json.events) {
-          try {
-            $(document).trigger(name, json);
-          } catch (error) {
-            console.error(error);
-          }
-        }
-      }
-      return {ok: true};
-    } catch (error) {
-      console.error(error);
-      return {ok: false};
-    }
-  };
-
-  window.addEventListener('message', async (event) => {
+  document.title = 'Празнични предложения | Mohana';
+  const cookieTrigger = () => document.querySelector('#gdpr-trigger, a[href*="cookie-settings"], [data-target="#gdpr-modal"]');
+  window.addEventListener('message', (event) => {
     if (event.origin !== frameUrl.origin || event.source !== frame.contentWindow) return;
     const message = event.data;
-    if (!message || message.source !== PAGE) return;
-
-    if (message.type === 'hello') {
-      reply({type: 'ready', cartUrl: new URL('/cart', window.location.origin).href});
-    } else if (message.type === 'add' && typeof message.id === 'number') {
-      const result = await addToCart(message.line);
-      reply({type: 'result', id: message.id, ...result});
+    if (message?.source !== 'mohana-holiday-cart') return;
+    if (message.type === 'cookies' || message.type === 'cookie-controls') {
+      const trigger = cookieTrigger();
+      if (message.type === 'cookies' && trigger instanceof HTMLElement) trigger.click();
+      frame.contentWindow.postMessage({source:'mohana-cookie-controls',available:Boolean(trigger)},frameUrl.origin);
+    }
+    if (message.type === 'added' && Number.isSafeInteger(message.product) && message.quantity > 0) {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({ecommerce:null});
+      window.dataLayer.push({event:'add_to_cart',ecommerce:{currency:message.currency,value:message.value,
+        items:[{item_id:String(message.product),quantity:message.quantity}]}});
     }
   });
-
   marker.replaceChildren(fallback, frame);
 })();

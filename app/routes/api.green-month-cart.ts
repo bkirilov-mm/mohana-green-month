@@ -15,7 +15,12 @@ function failure(message: string, status: number) {
 function checkoutAddress(address: string) {
   try {
     const url = new URL(address);
-    return url.protocol === 'https:' && !url.username && !url.password ? url.href : null;
+    if (url.protocol !== 'https:' || url.username || url.password) return null;
+    // The classic store has separate basket-review and checkout routes for the same cart token.
+    if (['mohana.bg','www.mohana.bg'].includes(url.hostname) && /^\/cart\/[^/]+\/?$/.test(url.pathname)) {
+      url.pathname = url.pathname.replace('/cart/', '/checkout/');
+    }
+    return url.href;
   } catch {
     return null;
   }
@@ -43,6 +48,8 @@ function publicCart(cart: CartApiQueryFragment | null) {
     })),
   };
 }
+
+export type CampaignCart = NonNullable<ReturnType<typeof publicCart>>;
 
 function validIds(value: unknown, pattern: RegExp): value is string[] {
   return (
