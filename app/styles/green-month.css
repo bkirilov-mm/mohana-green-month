@@ -236,17 +236,23 @@
 }
 @media (width >= 990px) {
   .gm-hero-grid {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
     grid-template-areas:
-      'eyebrow eyebrow eyebrow eyebrow eyebrow eyebrow . . . . . .'
-      'title title title title title title title title title title title title'
-      'lead lead lead lead lead . . . . proofs proofs proofs'
-      'actions actions actions actions actions . . . . proofs proofs proofs';
-    column-gap: 1.5rem;
-    row-gap: 2rem;
-    /* A screen high, under the header - but no taller than the composition needs on a tall screen. */
-    min-height: min(calc(100svh - --spacing(20)), 56rem);
+      'eyebrow bottles'
+      'title   bottles'
+      'lead    bottles'
+      'actions proofs';
+    column-gap: 2rem;
+    row-gap: clamp(1rem, 2.5svh, 1.75rem);
+    padding-block: clamp(1.25rem, 4svh, 3rem);
     align-content: center;
+  }
+  .gm-hero-grid .gm-area-actions,
+  .gm-hero-grid .gm-area-proofs {
+    align-self: start;
+  }
+  .gm-hero-grid .gm-area-proofs {
+    justify-self: center;
   }
 }
 
@@ -281,11 +287,9 @@
 /* On a desktop the bottles share the word mark's rows: to the right of its two words, stacked on the left. */
 @media (width >= 990px) {
   .gm-area-bottles {
-    grid-area: title;
-    justify-self: end;
+    justify-self: center;
     align-self: center;
-    width: 46%;
-    margin-right: -1%;
+    width: min(100%, 70svh);
   }
   .gm-fan {
     aspect-ratio: 3 / 2;
@@ -415,6 +419,12 @@
   gap: 0.75rem;
   padding-block: 0.875rem;
   border-top: 1px solid color-mix(in srgb, var(--color-ink) 14%, transparent);
+}
+
+@media (width >= 990px) and (height <= 680px) {
+  .gm-hero-grid .gm-proof {
+    padding-block: 0.5rem;
+  }
 }
 
 /* --- Marquee --- */
@@ -1175,7 +1185,7 @@
 }
 @media (width >= 990px) {
   .gm-display-long {
-    font-size: clamp(4.5rem, 0.6rem + 6.2vw, 7.75rem);
+    font-size: clamp(4rem, min(6.6vw, 13svh), 7.75rem);
   }
 }
 
