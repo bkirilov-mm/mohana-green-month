@@ -114,9 +114,27 @@ function loadDeferredData({context}: Route.LoaderArgs) {
       ),
       diffusers: forSaleFirst(
         dearestFirst(
-          [data.g1, data.g2, data.g3, data.g4, data.g5, data.g6, data.g7, data.g8].filter(
-            (product) => product !== null,
-          ),
+          [data.g1, data.g2, data.g3, data.g4, data.g5, data.g6, data.g7, data.g8]
+            .filter((product) => product !== null)
+            .map((product) => {
+              // The listing sometimes returns the store logo for this diffuser.
+              const imageUrl = product.featuredImage?.url;
+              if (
+                product.handle !== 'aroma-difuzer-mohana-vaza-svetlo-darvo-i-svetlini-s-taymer' ||
+                (imageUrl && !imageUrl.includes('/cdn/img/logo/'))
+              ) return product;
+
+              return {
+                ...product,
+                featuredImage: {
+                  ...product.featuredImage,
+                  altText: product.title,
+                  url: 'https://mohana.bg/cdn/img/products/14/aroma-difuzer-mohana-vaza-svetlo-darvo-i-svetlini-s-tajmer-image_617d6b3d55cc8.jpeg?width=1920&height=1920&v=1777592229',
+                  width: 1920,
+                  height: 1920,
+                },
+              };
+            }),
         ),
       ),
       reviews: [data.r1, data.r2, data.r3].flatMap((product) =>
